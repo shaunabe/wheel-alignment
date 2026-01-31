@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wheel Alignment</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #111;
+            color: #fff;
+            min-height: 100vh;
+        }
+        
+        .screen {
+            display: none;
+            padding: 15px;
+            min-height: 100vh;
+        }
+        
+        .screen.active { display: block; }
+        
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #333;
+            margin-bottom: 15px;
+        }
+        
+        .header h1 { font-size: 1.1em; }
+        
+        .header-back {
+            background: none;
+            border: none;
+            color: #0088ff;
+            font-size: 1em;
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        /* Tire size inputs */
+        .tire-size {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            font-size: 0.9em;
+        }
+        
+        .tire-size input {
+            width: 45px;
+            padding: 5px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background: #222;
+            color: #fff;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        .tire-size span { color: #666; }
+        
+        /* Big instruction prompt */
+        .prompt-box {
+            background: linear-gradient(135deg, #1a3a5c, #0a2540);
+            border-radius: 12px;
+            padding: 25px 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .prompt-step {
+            font-size: 0.85em;
+            color: #88aacc;
+            margin-bottom: 8px;
+        }
+        
+        .prompt-main {
+            font-size: 1.4em;
+            font-weight: 600;
+            line-height: 1.3;
+            margin-bottom: 10px;
+        }
+        
+        .prompt-detail {
+            font-size: 0.9em;
+            color: #99bbdd;
+        }
+        
+        .prompt-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+        
+        /* Photo area */
+        #photoArea {
+            position: relative;
+            width: 100%;
+            min-height: 200px;
+            background: #1a1a1a;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            touch-action: none;
+            margin-bottom: 15px;
+        }
+        
+        #photoArea.empty { border: 2px dashed #333; }
+        
+        #photoArea img {
+            width: 100%;
+            display: block;
+        }
+        
+        #photoArea canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .photo-placeholder {
+            text-align: center;
+            color: #444;
+            padding: 40px 20px;
+        }
+        
+        .photo-placeholder-icon {
+            font-size: 4em;
+            margin-bottom: 10px;
+        }
+        
+        /* Photo thumbnails */
+        .photo-strip {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 10px 0;
+            margin-bottom: 10px;
+        }
+        
+        .photo-thumb {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border-radius: 6px;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 2px solid #333;
+            cursor: pointer;
+        }
+        
+        .photo-thumb.active { border-color: #0088ff; }
+        .photo-thumb.complete { border-color: #00aa44; }
+        
+        .photo-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .photo-thumb .badge {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            background: #00aa44;
+            color: #fff;
+            font-size: 9px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Buttons */
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 10px;
+            transition: transform 0.1s, opacity 0.1s;
+        }
+        
+        button:active { transform: scale(0.98); }
+        button:disabled { opacity: 0.4; }
+        
+        .btn-primary { background: #0088ff; color: #fff; }
+        .btn-secondary { background: #333; color: #fff; }
+        .btn-success { background: #00aa44; color: #fff; }
+        .btn-small { padding: 12px; font-size: 0.95em; }
+        
+        .btn-row {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-row button { flex: 1; }
+        
+        input[type="file"] { display: none; }
+        
+        /* Mode selection cards */
+        .mode-card {
+            background: #1a1a1a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border-color 0.2s;
+        }
+        
+        .mode-card:hover { border-color: #333; }
+        .mode-card.selected { border-color: #0088ff; }
+        
+        .mode-card h3 {
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+        
+        .mode-card p {
+            font-size: 0.85em;
+            color: #888;
+            margin: 0;
+        }
+        
+        .mode-card .mode-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        /* Progress indicator */
+        .progress-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .progress-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #333;
+        }
+        
+        .progress-dot.done { background: #00aa44; }
+        .progress-dot.current { background: #0088ff; }
+        
+        /* Results */
+        .results-section {
+            background: #1a1a1a;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .results-section h3 {
+            font-size: 1em;
+            color: #888;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .result-main {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .result-main.positive { background: #0a2a0a; }
+        .result-main.negative { background: #2a0a0a; }
+        .result-main.neutral { background: #0a1a2a; }
+        
+        .result-main .value { font-size: 2.5em; font-weight: bold; }
+        .result-main .label { font-size: 0.9em; color: #888; margin-top: 5px; }
+        
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #222;
+        }
+        
+        .result-row:last-child { border-bottom: none; }
+        .result-row .label { color: #888; }
+        
+        .confidence-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .confidence-badge.high { background: #0a2a0a; color: #4a4; }
+        .confidence-badge.medium { background: #2a2a0a; color: #aa4; }
+        .confidence-badge.low { background: #2a1a0a; color: #a64; }
+        
+        .hidden { display: none !important; }
+        
+        /* Diagram */
+        .diagram {
+            background: #0a0a0a;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        
+        .diagram svg {
+            max-width: 200px;
+            height: auto;
+        }
+        
+        .diagram-caption {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- SCREEN: Start -->
+    <div class="screen active" id="screenStart">
+        <div class="header">
+            <h1>📐 Wheel Alignment</h1>
+            <div class="tire-size">
+                <input type="number" id="tireWidth" value="225">
+                <span>/</span>
+                <input type="number" id="tireAspect" value="50">
+                <span>R</span>
+                <input type="number" id="tireRim" value="15">
+            </div>
+        </div>
+        
+        <div class="prompt-box">
+            <div class="prompt-icon">🚗</div>
+            <div class="prompt-main">What do you want to measure?</div>
+            <div class="prompt-detail">Select a measurement type below</div>
+        </div>
+        
+        <div class="mode-card" onclick="startMode('toe')">
+            <div class="mode-icon">↔️</div>
+            <h3>Toe</h3>
+            <p>Are wheels pointing straight? Takes ~2 minutes.</p>
+        </div>
+        
+        <div class="mode-card" onclick="startMode('camber')">
+            <div class="mode-icon">📐</div>
+            <h3>Toe + Camber</h3>
+            <p>Toe plus wheel tilt. Takes ~3 minutes.</p>
+        </div>
+        
+        <div class="mode-card" onclick="startMode('full')">
+            <div class="mode-icon">🔧</div>
+            <h3>Full Alignment</h3>
+            <p>Toe, camber, and caster. Takes ~5 minutes.</p>
+        </div>
+    </div>
+    
+    <!-- SCREEN: Capture -->
+    <div class="screen" id="screenCapture">
+        <div class="header">
+            <button class="header-back" onclick="goBack()">← Back</button>
+            <h1 id="captureTitle">Capture</h1>
+            <div></div>
+        </div>
+        
+        <div class="progress-dots" id="progressDots"></div>
+        
+        <div class="prompt-box" id="capturePrompt">
+            <div class="prompt-step" id="promptStep">Step 1 of 3</div>
+            <div class="prompt-icon" id="promptIcon">📷</div>
+            <div class="prompt-main" id="promptMain">Take a photo</div>
+            <div class="prompt-detail" id="promptDetail">Stand in front of car</div>
+        </div>
+        
+        <div id="photoArea" class="empty">
+            <div class="photo-placeholder" id="photoPlaceholder">
+                <div class="photo-placeholder-icon">📷</div>
+                <div>Photo will appear here</div>
+            </div>
+            <img id="photoImg" class="hidden">
+            <canvas id="photoCanvas"></canvas>
+        </div>
+        
+        <div class="photo-strip hidden" id="photoStrip"></div>
+        
+        <input type="file" id="fileInput" accept="image/*" capture="environment">
+        
+        <button class="btn-primary" id="btnCapture" onclick="capturePhoto()">
+            📷 Take Photo
+        </button>
+        
+        <button class="btn-success hidden" id="btnNext" onclick="nextStep()">
+            Continue →
+        </button>
+        
+        <div class="btn-row">
+            <button class="btn-secondary btn-small hidden" id="btnRetake" onclick="retakePhoto()">
+                ↺ Retake
+            </button>
+            <button class="btn-secondary btn-small hidden" id="btnAddMore" onclick="addMorePhotos()">
+                + Add More
+            </button>
+        </div>
+    </div>
+    
+    <!-- SCREEN: Results -->
+    <div class="screen" id="screenResults">
+        <div class="header">
+            <button class="header-back" onclick="resetAll()">← New</button>
+            <h1>Results</h1>
+            <div></div>
+        </div>
+        
+        <div id="resultsContent"></div>
+        
+        <button class="btn-primary" onclick="resetAll()">
+            Start New Measurement
+        </button>
+    </div>
+
+    <script>
+        // ============ STATE ============
+        let mode = null;  // 'toe', 'camber', 'full'
+        let currentPhase = 0;  // Which phase of measurement
+        let phases = [];  // Defined by mode
+        
+        let photos = [];  // Current phase photos: { img, dataUrl, markers: [], ellipses: [] }
+        let currentPhotoIndex = -1;
+        let allMeasurements = {};  // Store measurements from each phase
+        
+        let canvas, ctx, imgEl;
+        let scale = 1;
+        
+        // ============ PHASES BY MODE ============
+        const MODE_PHASES = {
+            toe: [
+                {
+                    id: 'straight',
+                    title: 'Toe Measurement',
+                    steps: [
+                        { type: 'action', icon: '🚗', main: 'Prepare your car', detail: 'Park on flat ground. Make sure steering wheel is straight.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from FRONT', detail: 'Stand 3-4 meters in front of car. Crouch to wheel height.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from LEFT', detail: 'Move 2 steps to your left. Take another photo.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from RIGHT', detail: 'Move 4 steps to your right. Take another photo.' },
+                    ]
+                }
+            ],
+            camber: [
+                {
+                    id: 'straight',
+                    title: 'Toe + Camber',
+                    steps: [
+                        { type: 'action', icon: '🚗', main: 'Prepare your car', detail: 'Park on flat ground. Make sure steering wheel is straight.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from FRONT', detail: 'Stand 3-4 meters in front of car. Crouch to wheel height.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from LEFT', detail: 'Move 2 steps to your left. Take another photo.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from RIGHT', detail: 'Move 4 steps to your right. Take another photo.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo CROUCHING LOW', detail: 'Go back to center. Crouch lower and take another photo.' },
+                    ]
+                }
+            ],
+            full: [
+                {
+                    id: 'straight',
+                    title: 'Step 1: Wheels Straight',
+                    steps: [
+                        { type: 'action', icon: '🚗', main: 'Prepare your car', detail: 'Park on flat ground. Make sure steering wheel is straight.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from FRONT', detail: 'Stand 3-4 meters in front. Crouch to wheel height.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from LEFT', detail: 'Move 2 steps left. Take another photo.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from RIGHT', detail: 'Move 4 steps right. Take another photo.' },
+                    ]
+                },
+                {
+                    id: 'turned_left',
+                    title: 'Step 2: Wheels Turned Left',
+                    steps: [
+                        { type: 'action', icon: '🔄', main: 'Turn steering wheel FULL LEFT', detail: 'Turn the steering wheel all the way to the left and leave it there.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from FRONT', detail: 'Stand in front of car. Crouch to wheel height.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from LEFT', detail: 'Move 2 steps left. Take another photo.' },
+                    ]
+                },
+                {
+                    id: 'turned_right',
+                    title: 'Step 3: Wheels Turned Right',
+                    steps: [
+                        { type: 'action', icon: '🔄', main: 'Turn steering wheel FULL RIGHT', detail: 'Turn the steering wheel all the way to the right and leave it there.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from FRONT', detail: 'Stand in front of car. Crouch to wheel height.' },
+                        { type: 'photo', icon: '📷', main: 'Take photo from RIGHT', detail: 'Move 2 steps right. Take another photo.' },
+                    ]
+                }
+            ]
+        };
+        
+        let currentStepIndex = 0;
+        
+        // ============ INIT ============
+        document.addEventListener('DOMContentLoaded', () => {
+            canvas = document.getElementById('photoCanvas');
+            ctx = canvas.getContext('2d');
+            imgEl = document.getElementById('photoImg');
+            
+            document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+            canvas.addEventListener('click', handleCanvasClick);
+            canvas.addEventListener('touchend', handleCanvasTouch);
+        });
+        
+        // ============ NAVIGATION ============
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+        
+        function goBack() {
+            if (currentPhase > 0) {
+                currentPhase--;
+                currentStepIndex = 0;
+                photos = [];
+                currentPhotoIndex = -1;
+                updateCaptureScreen();
+            } else {
+                showScreen('screenStart');
+            }
+        }
+        
+        function resetAll() {
+            mode = null;
+            currentPhase = 0;
+            currentStepIndex = 0;
+            phases = [];
+            photos = [];
+            currentPhotoIndex = -1;
+            allMeasurements = {};
+            showScreen('screenStart');
+        }
+        
+        // ============ MODE SELECTION ============
+        function startMode(selectedMode) {
+            mode = selectedMode;
+            phases = MODE_PHASES[mode];
+            currentPhase = 0;
+            currentStepIndex = 0;
+            photos = [];
+            allMeasurements = {};
+            
+            showScreen('screenCapture');
+            updateCaptureScreen();
+        }
+        
+        // ============ CAPTURE SCREEN ============
+        function updateCaptureScreen() {
+            const phase = phases[currentPhase];
+            const step = phase.steps[currentStepIndex];
+            
+            // Update title
+            document.getElementById('captureTitle').textContent = phase.title;
+            
+            // Update progress dots
+            updateProgressDots();
+            
+            // Update prompt
+            document.getElementById('promptStep').textContent = `Step ${currentStepIndex + 1} of ${phase.steps.length}`;
+            document.getElementById('promptIcon').textContent = step.icon;
+            document.getElementById('promptMain').textContent = step.main;
+            document.getElementById('promptDetail').textContent = step.detail;
+            
+            // Update buttons based on step type
+            const btnCapture = document.getElementById('btnCapture');
+            const btnNext = document.getElementById('btnNext');
+            const btnRetake = document.getElementById('btnRetake');
+            const btnAddMore = document.getElementById('btnAddMore');
+            
+            if (step.type === 'action') {
+                btnCapture.classList.add('hidden');
+                btnNext.classList.remove('hidden');
+                btnNext.textContent = "I've done this →";
+                btnRetake.classList.add('hidden');
+                btnAddMore.classList.add('hidden');
+            } else if (step.type === 'photo') {
+                btnCapture.classList.remove('hidden');
+                btnNext.classList.add('hidden');
+                btnRetake.classList.add('hidden');
+                btnAddMore.classList.add('hidden');
+            }
+            
+            // Reset photo area
+            document.getElementById('photoArea').classList.add('empty');
+            document.getElementById('photoPlaceholder').classList.remove('hidden');
+            imgEl.classList.add('hidden');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            updatePhotoStrip();
+        }
+        
+        function updateProgressDots() {
+            const phase = phases[currentPhase];
+            const dots = document.getElementById('progressDots');
+            dots.innerHTML = '';
+            
+            phase.steps.forEach((step, i) => {
+                const dot = document.createElement('div');
+                dot.className = 'progress-dot';
+                if (i < currentStepIndex) dot.classList.add('done');
+                if (i === currentStepIndex) dot.classList.add('current');
+                dots.appendChild(dot);
+            });
+        }
+        
+        function updatePhotoStrip() {
+            const strip = document.getElementById('photoStrip');
+            strip.innerHTML = '';
+            
+            if (photos.length === 0) {
+                strip.classList.add('hidden');
+                return;
+            }
+            
+            strip.classList.remove('hidden');
+            
+            photos.forEach((photo, i) => {
+                const thumb = document.createElement('div');
+                thumb.className = 'photo-thumb';
+                if (i === currentPhotoIndex) thumb.classList.add('active');
+                if (photo.markers.length === 2) thumb.classList.add('complete');
+                
+                thumb.innerHTML = `<img src="${photo.dataUrl}">`;
+                if (photo.markers.length === 2) {
+                    thumb.innerHTML += '<div class="badge">✓</div>';
+                }
+                
+                thumb.onclick = () => selectPhoto(i);
+                strip.appendChild(thumb);
+            });
+        }
+        
+        // ============ PHOTO CAPTURE ============
+        function capturePhoto() {
+            document.getElementById('fileInput').click();
+        }
+        
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    // Add to photos array
+                    photos.push({
+                        img: img,
+                        dataUrl: ev.target.result,
+                        markers: [],
+                        ellipses: []
+                    });
+                    
+                    // Show this photo
+                    selectPhoto(photos.length - 1);
+                    
+                    // Update prompt to mark wheels
+                    showMarkingPrompt();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+        
+        function selectPhoto(index) {
+            currentPhotoIndex = index;
+            const photo = photos[index];
+            
+            imgEl.src = photo.dataUrl;
+            imgEl.classList.remove('hidden');
+            document.getElementById('photoPlaceholder').classList.add('hidden');
+            document.getElementById('photoArea').classList.remove('empty');
+            
+            imgEl.onload = () => {
+                setupCanvas(photo);
+                updatePhotoStrip();
+                
+                if (photo.markers.length < 2) {
+                    showMarkingPrompt();
+                } else {
+                    showPhotoCompletePrompt();
+                }
+            };
+        }
+        
+        function setupCanvas(photo) {
+            const area = document.getElementById('photoArea');
+            const rect = area.getBoundingClientRect();
+            
+            const imgW = photo.img.naturalWidth;
+            const imgH = photo.img.naturalHeight;
+            scale = rect.width / imgW;
+            
+            canvas.width = imgW;
+            canvas.height = imgH;
+            canvas.style.width = rect.width + 'px';
+            canvas.style.height = (imgH * scale) + 'px';
+            
+            drawMarkers(photo);
+        }
+        
+        function showMarkingPrompt() {
+            const photo = photos[currentPhotoIndex];
+            const prompt = document.getElementById('capturePrompt');
+            
+            if (photo.markers.length === 0) {
+                document.getElementById('promptStep').textContent = 'Mark wheels';
+                document.getElementById('promptIcon').textContent = '👆';
+                document.getElementById('promptMain').textContent = 'Tap the LEFT wheel center';
+                document.getElementById('promptDetail').textContent = 'Tap right in the middle of the left wheel rim';
+            } else if (photo.markers.length === 1) {
+                document.getElementById('promptStep').textContent = 'Mark wheels';
+                document.getElementById('promptIcon').textContent = '👆';
+                document.getElementById('promptMain').textContent = 'Tap the RIGHT wheel center';
+                document.getElementById('promptDetail').textContent = 'Tap right in the middle of the right wheel rim';
+            }
+            
+            document.getElementById('btnCapture').classList.add('hidden');
+            document.getElementById('btnNext').classList.add('hidden');
+            document.getElementById('btnRetake').classList.add('hidden');
+            document.getElementById('btnAddMore').classList.add('hidden');
+        }
+        
+        function showPhotoCompletePrompt() {
+            const phase = phases[currentPhase];
+            const isLastPhotoStep = currentStepIndex >= phase.steps.length - 1 || 
+                                    phase.steps.slice(currentStepIndex + 1).every(s => s.type !== 'photo');
+            
+            document.getElementById('promptStep').textContent = 'Photo marked ✓';
+            document.getElementById('promptIcon').textContent = '✅';
+            document.getElementById('promptMain').textContent = 'Wheel positions saved';
+            
+            const photoCount = photos.filter(p => p.markers.length === 2).length;
+            document.getElementById('promptDetail').textContent = `${photoCount} photo(s) captured for this step`;
+            
+            document.getElementById('btnCapture').classList.add('hidden');
+            document.getElementById('btnRetake').classList.remove('hidden');
+            document.getElementById('btnAddMore').classList.remove('hidden');
+            
+            // Show next/calculate button
+            const btnNext = document.getElementById('btnNext');
+            btnNext.classList.remove('hidden');
+            
+            if (currentPhase === phases.length - 1 && isLastPhotoStep) {
+                btnNext.textContent = 'Calculate Results →';
+            } else {
+                btnNext.textContent = 'Continue →';
+            }
+        }
+        
+        // ============ CANVAS INTERACTION ============
+        function handleCanvasClick(e) {
+            if (currentPhotoIndex < 0) return;
+            const photo = photos[currentPhotoIndex];
+            if (photo.markers.length >= 2) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / scale;
+            const y = (e.clientY - rect.top) / scale;
+            addMarker(x, y);
+        }
+        
+        function handleCanvasTouch(e) {
+            if (currentPhotoIndex < 0) return;
+            const photo = photos[currentPhotoIndex];
+            if (photo.markers.length >= 2) return;
+            
+            e.preventDefault();
+            const touch = e.changedTouches[0];
+            const rect = canvas.getBoundingClientRect();
+            const x = (touch.clientX - rect.left) / scale;
+            const y = (touch.clientY - rect.top) / scale;
+            addMarker(x, y);
+        }
+        
+        function addMarker(x, y) {
+            const photo = photos[currentPhotoIndex];
+            photo.markers.push({ x, y });
+            
+            // Detect ellipse
+            const ellipse = detectEllipse(photo.img, x, y);
+            photo.ellipses.push(ellipse);
+            
+            drawMarkers(photo);
+            
+            if (photo.markers.length === 1) {
+                showMarkingPrompt();
+            } else {
+                updatePhotoStrip();
+                showPhotoCompletePrompt();
+            }
+        }
+        
+        function drawMarkers(photo) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            photo.markers.forEach((m, i) => {
+                const color = i === 0 ? '#00ff66' : '#ff4444';
+                const label = i === 0 ? 'L' : 'R';
+                const ellipse = photo.ellipses[i];
+                
+                // Draw ellipse
+                if (ellipse) {
+                    ctx.save();
+                    ctx.translate(ellipse.center.x, ellipse.center.y);
+                    ctx.rotate(ellipse.rotation * Math.PI / 180);
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([10, 5]);
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, ellipse.majorAxis, ellipse.minorAxis, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+                
+                // Crosshair
+                ctx.setLineDash([]);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(m.x - 30, m.y);
+                ctx.lineTo(m.x + 30, m.y);
+                ctx.moveTo(m.x, m.y - 30);
+                ctx.lineTo(m.x, m.y + 30);
+                ctx.stroke();
+                
+                // Center dot
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Label
+                ctx.font = 'bold 32px sans-serif';
+                ctx.fillText(label, m.x + 35, m.y - 15);
+            });
+        }
+        
+        // ============ ELLIPSE DETECTION ============
+        function detectEllipse(img, cx, cy) {
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCanvas.width = img.naturalWidth;
+            tempCanvas.height = img.naturalHeight;
+            tempCtx.drawImage(img, 0, 0);
+            
+            const w = img.naturalWidth;
+            const h = img.naturalHeight;
+            const searchRadius = Math.min(w, h) / 8;
+            
+            // Sample brightness in concentric rings
+            const rings = [];
+            for (let r = searchRadius * 0.3; r < searchRadius * 1.5; r += 5) {
+                let ringBrightness = [];
+                for (let angle = 0; angle < 360; angle += 10) {
+                    const rad = angle * Math.PI / 180;
+                    const sx = Math.round(cx + Math.cos(rad) * r);
+                    const sy = Math.round(cy + Math.sin(rad) * r);
+                    
+                    if (sx >= 0 && sx < w && sy >= 0 && sy < h) {
+                        const pixel = tempCtx.getImageData(sx, sy, 1, 1).data;
+                        ringBrightness.push((pixel[0] + pixel[1] + pixel[2]) / 3);
+                    }
+                }
+                if (ringBrightness.length > 0) {
+                    const avg = ringBrightness.reduce((a, b) => a + b, 0) / ringBrightness.length;
+                    const variance = ringBrightness.reduce((a, b) => a + (b - avg) ** 2, 0) / ringBrightness.length;
+                    rings.push({ radius: r, variance });
+                }
+            }
+            
+            let bestRing = rings[0] || { radius: searchRadius };
+            for (const ring of rings) {
+                if (ring.variance > bestRing.variance) bestRing = ring;
+            }
+            
+            const rimRadius = bestRing.radius;
+            
+            // Find ellipse orientation
+            const samples = [];
+            for (let angle = 0; angle < 360; angle += 5) {
+                const rad = angle * Math.PI / 180;
+                const sx = Math.round(cx + Math.cos(rad) * rimRadius);
+                const sy = Math.round(cy + Math.sin(rad) * rimRadius);
+                
+                if (sx >= 0 && sx < w && sy >= 0 && sy < h) {
+                    const pixel = tempCtx.getImageData(sx, sy, 1, 1).data;
+                    const brightness = (pixel[0] + pixel[1] + pixel[2]) / 3;
+                    samples.push({ angle, brightness });
+                }
+            }
+            
+            let bestAngle = 90;
+            let bestSymmetry = -Infinity;
+            
+            for (let testAngle = 0; testAngle < 180; testAngle += 3) {
+                let symmetry = 0;
+                for (const s of samples) {
+                    const mirrorAngle = (2 * testAngle - s.angle + 360) % 360;
+                    const mirror = samples.find(m => Math.abs(m.angle - mirrorAngle) < 10);
+                    if (mirror) {
+                        symmetry -= Math.abs(s.brightness - mirror.brightness);
+                    }
+                }
+                if (symmetry > bestSymmetry) {
+                    bestSymmetry = symmetry;
+                    bestAngle = testAngle;
+                }
+            }
+            
+            // Estimate axis lengths
+            const majorRad = bestAngle * Math.PI / 180;
+            const minorRad = (bestAngle + 90) * Math.PI / 180;
+            
+            function findEdge(angle) {
+                let lastBright = null;
+                for (let r = 10; r < searchRadius * 2; r += 3) {
+                    const sx = Math.round(cx + Math.cos(angle) * r);
+                    const sy = Math.round(cy + Math.sin(angle) * r);
+                    if (sx < 0 || sx >= w || sy < 0 || sy >= h) break;
+                    
+                    const pixel = tempCtx.getImageData(sx, sy, 1, 1).data;
+                    const bright = (pixel[0] + pixel[1] + pixel[2]) / 3;
+                    
+                    if (lastBright !== null && Math.abs(bright - lastBright) > 30) return r;
+                    lastBright = bright;
+                }
+                return rimRadius;
+            }
+            
+            const majorLen = (findEdge(majorRad) + findEdge(majorRad + Math.PI)) / 2;
+            const minorLen = (findEdge(minorRad) + findEdge(minorRad + Math.PI)) / 2;
+            
+            let rotation = bestAngle - 90;
+            if (rotation > 90) rotation -= 180;
+            if (rotation < -90) rotation += 180;
+            
+            return {
+                center: { x: cx, y: cy },
+                majorAxis: Math.max(majorLen, minorLen),
+                minorAxis: Math.min(majorLen, minorLen),
+                rotation: rotation,
+                axisRatio: Math.min(majorLen, minorLen) / Math.max(majorLen, minorLen)
+            };
+        }
+        
+        // ============ STEP NAVIGATION ============
+        function nextStep() {
+            const phase = phases[currentPhase];
+            
+            // Save measurements from this phase if we have photos
+            if (photos.length > 0) {
+                const complete = photos.filter(p => p.markers.length === 2);
+                if (complete.length > 0) {
+                    allMeasurements[phase.id] = calculatePhaseResults(complete);
+                }
+            }
+            
+            // Move to next step in current phase
+            currentStepIndex++;
+            
+            if (currentStepIndex >= phase.steps.length) {
+                // Move to next phase
+                currentPhase++;
+                currentStepIndex = 0;
+                photos = [];
+                currentPhotoIndex = -1;
+                
+                if (currentPhase >= phases.length) {
+                    // All done - show results
+                    showResults();
+                    return;
+                }
+            }
+            
+            // If moving between photo steps in same phase, keep photos but reset for new angle
+            const nextStepType = phases[currentPhase].steps[currentStepIndex].type;
+            if (nextStepType === 'photo' && photos.length > 0) {
+                // Keep existing photos, don't reset
+            }
+            
+            updateCaptureScreen();
+        }
+        
+        function retakePhoto() {
+            if (currentPhotoIndex >= 0) {
+                photos.splice(currentPhotoIndex, 1);
+                currentPhotoIndex = photos.length - 1;
+                
+                if (photos.length === 0) {
+                    updateCaptureScreen();
+                } else {
+                    selectPhoto(currentPhotoIndex);
+                }
+            }
+        }
+        
+        function addMorePhotos() {
+            document.getElementById('fileInput').click();
+        }
+        
+        // ============ CALCULATIONS ============
+        function calculatePhaseResults(completePhotos) {
+            const leftEllipses = completePhotos.map(p => p.ellipses[0]);
+            const rightEllipses = completePhotos.map(p => p.ellipses[1]);
+            
+            const avgLeftRotation = average(leftEllipses.map(e => e.rotation));
+            const avgRightRotation = average(rightEllipses.map(e => e.rotation));
+            const avgLeftRatio = average(leftEllipses.map(e => e.axisRatio));
+            const avgRightRatio = average(rightEllipses.map(e => e.axisRatio));
+            
+            const stdLeftRot = stdDev(leftEllipses.map(e => e.rotation));
+            const stdRightRot = stdDev(rightEllipses.map(e => e.rotation));
+            
+            return {
+                leftRotation: avgLeftRotation,
+                rightRotation: avgRightRotation,
+                leftAxisRatio: avgLeftRatio,
+                rightAxisRatio: avgRightRatio,
+                variance: (stdLeftRot + stdRightRot) / 2,
+                photoCount: completePhotos.length
+            };
+        }
+        
+        function average(arr) {
+            if (arr.length === 0) return 0;
+            return arr.reduce((a, b) => a + b, 0) / arr.length;
+        }
+        
+        function stdDev(arr) {
+            if (arr.length === 0) return 0;
+            const avg = average(arr);
+            return Math.sqrt(average(arr.map(v => (v - avg) ** 2)));
+        }
+        
+        // ============ RESULTS ============
+        function showResults() {
+            showScreen('screenResults');
+            
+            const rimMm = parseFloat(document.getElementById('tireRim').value) * 25.4;
+            const rimCircumMm = Math.PI * rimMm;
+            
+            let html = '';
+            
+            // TOE
+            if (allMeasurements.straight) {
+                const m = allMeasurements.straight;
+                const toeDeg = ((m.leftRotation - m.rightRotation) / 2) * 0.3;
+                const toeMm = (toeDeg / 360) * rimCircumMm;
+                
+                let toeClass = 'neutral';
+                let toeLabel = 'Neutral';
+                if (toeDeg > 0.05) { toeClass = 'positive'; toeLabel = 'Toe-In'; }
+                if (toeDeg < -0.05) { toeClass = 'negative'; toeLabel = 'Toe-Out'; }
+                
+                html += `
+                    <div class="results-section">
+                        <h3>Toe</h3>
+                        <div class="result-main ${toeClass}">
+                            <div class="value">${toeDeg >= 0 ? '+' : ''}${toeDeg.toFixed(2)}°</div>
+                            <div class="label">${toeLabel}</div>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">Per wheel</span>
+                            <span>${(toeDeg/2).toFixed(2)}°</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">At rim edge</span>
+                            <span>${toeMm.toFixed(1)}mm total</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">Confidence</span>
+                            <span class="confidence-badge ${getConfidence(m)}">${getConfidence(m)}</span>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // CAMBER
+            if (mode === 'camber' || mode === 'full') {
+                if (allMeasurements.straight) {
+                    const m = allMeasurements.straight;
+                    
+                    const leftViewAngle = Math.acos(m.leftAxisRatio) * 180 / Math.PI;
+                    const rightViewAngle = Math.acos(m.rightAxisRatio) * 180 / Math.PI;
+                    const avgViewAngle = (leftViewAngle + rightViewAngle) / 2;
+                    
+                    const leftCamber = (avgViewAngle - leftViewAngle) * 0.3;
+                    const rightCamber = (rightViewAngle - avgViewAngle) * 0.3;
+                    
+                    html += `
+                        <div class="results-section">
+                            <h3>Camber (Estimated)</h3>
+                            <div class="result-row">
+                                <span class="label">Left wheel</span>
+                                <span>${leftCamber >= 0 ? '+' : ''}${leftCamber.toFixed(2)}°</span>
+                            </div>
+                            <div class="result-row">
+                                <span class="label">Right wheel</span>
+                                <span>${rightCamber >= 0 ? '+' : ''}${rightCamber.toFixed(2)}°</span>
+                            </div>
+                            <div class="result-row">
+                                <span class="label">Note</span>
+                                <span style="color: #888; font-size: 0.85em;">Camber is approximate from front view</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            
+            // CASTER
+            if (mode === 'full' && allMeasurements.turned_left && allMeasurements.turned_right) {
+                const straight = allMeasurements.straight;
+                const left = allMeasurements.turned_left;
+                const right = allMeasurements.turned_right;
+                
+                // Caster causes camber change when steering is turned
+                // Left turn: left wheel gains positive camber, right wheel gains negative
+                // The amount of change relates to caster angle
+                
+                const leftCamberStraight = Math.acos(straight.leftAxisRatio) * 180 / Math.PI;
+                const leftCamberTurnedLeft = Math.acos(left.leftAxisRatio) * 180 / Math.PI;
+                const leftCamberTurnedRight = Math.acos(right.leftAxisRatio) * 180 / Math.PI;
+                
+                const rightCamberStraight = Math.acos(straight.rightAxisRatio) * 180 / Math.PI;
+                const rightCamberTurnedLeft = Math.acos(left.rightAxisRatio) * 180 / Math.PI;
+                const rightCamberTurnedRight = Math.acos(right.rightAxisRatio) * 180 / Math.PI;
+                
+                // Camber change = caster * sin(steer angle)
+                // Assuming ~30° steer angle at full lock, sin(30°) ≈ 0.5
+                // So caster ≈ camber_change / 0.5
+                
+                const leftCamberChange = leftCamberTurnedRight - leftCamberTurnedLeft;
+                const rightCamberChange = rightCamberTurnedLeft - rightCamberTurnedRight;
+                
+                const leftCaster = leftCamberChange * 0.3;
+                const rightCaster = rightCamberChange * 0.3;
+                
+                html += `
+                    <div class="results-section">
+                        <h3>Caster (Estimated)</h3>
+                        <div class="result-row">
+                            <span class="label">Left wheel</span>
+                            <span>${leftCaster >= 0 ? '+' : ''}${leftCaster.toFixed(1)}°</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">Right wheel</span>
+                            <span>${rightCaster >= 0 ? '+' : ''}${rightCaster.toFixed(1)}°</span>
+                        </div>
+                        <div class="result-row">
+                            <span class="label">Cross-caster</span>
+                            <span>${Math.abs(leftCaster - rightCaster).toFixed(1)}°</span>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Summary
+            const totalPhotos = Object.values(allMeasurements).reduce((sum, m) => sum + m.photoCount, 0);
+            html += `
+                <div class="results-section">
+                    <h3>Summary</h3>
+                    <div class="result-row">
+                        <span class="label">Photos analyzed</span>
+                        <span>${totalPhotos}</span>
+                    </div>
+                    <div class="result-row">
+                        <span class="label">Tire size</span>
+                        <span>${document.getElementById('tireWidth').value}/${document.getElementById('tireAspect').value}R${document.getElementById('tireRim').value}</span>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('resultsContent').innerHTML = html;
+        }
+        
+        function getConfidence(measurement) {
+            if (measurement.photoCount >= 4 && measurement.variance < 3) return 'high';
+            if (measurement.photoCount >= 2 && measurement.variance < 5) return 'medium';
+            return 'low';
+        }
+    </script>
+</body>
+</html>
